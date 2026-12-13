@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="handbook">
+  <title>作者號與索書號互動練習器｜圖書資訊學主題分析自主學習</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;800&family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Handbook Style Tokens */
+      --background: #ffffff;
+      --surface-container-low: #f3f2f1;
+      --surface-container: #e8e7e5;
+      --surface-container-high: #dbdad9;
+
+      --on-surface: #0b0c0c;
+      --on-surface-variant: #505a5f;
+
+      --outline: #0b0c0c;
+      --outline-variant: #b1b4b6;
+
+      --primary: #162e51;
+      --on-primary: #ffffff;
+      --primary-container: #d2e2f1;
+      --on-primary-container: #0c2d4a;
+      --secondary: #4c2c92;
+      --tertiary: #1a569e;
+      --error: #d4351c;
+      --on-error: #ffffff;
+
+      --data-1: #1a569e;
+      --data-2: #c75a0a;
+      --data-3: #28a197;
+      --data-4: #4c2c92;
+      --data-context: #b1b4b6;
+
+      /* Semantic Tokens harmonized with Handbook */
+      --positive: #00703c;
+      --positive-container: #e6f4ec;
+      --warning: #b54708;
+      --warning-container: #fef4e6;
+      --error-container: #fdf2f0;
+      --focus: #162e51;
+
+      /* Fonts (Non-Latin first per design_foundation) */
+      --font-headline: 'Noto Sans TC', 'Public Sans', sans-serif;
+      --font-body: 'Noto Sans TC', 'Public Sans', sans-serif;
+      --font-label: 'Noto Sans TC', 'Public Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Noto Sans TC', monospace;
+
+      /* Shape */
+      --rounded: 0;
+      --rounded-lg: 0;
+      --rounded-full: 0;
+
+      /* Effects */
+      --top-index-rule: 6px solid var(--primary);
+      --inset-rule: 5px solid var(--tertiary);
+      --inset-error-rule: 5px solid var(--error);
+      --inset-positive-rule: 5px solid var(--positive);
+      --button-ground: 0 2px 0 var(--primary);
+      --button-ground-secondary: 0 2px 0 var(--on-surface-variant);
+      --focus-yellow: #ffdd00;
+      --focus-ring: 3px solid var(--focus-yellow);
+      --focus-bar: inset 0 0 0 2px var(--on-surface);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Top Index Header */
+    .index-header {
+      border-top: var(--top-index-rule);
+      border-bottom: 1px solid var(--on-surface);
+      padding: var(--space-sm) 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+    }
+    .index-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--on-surface);
+    }
+    .index-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+      font-size: var(--label-size);
+      border-radius: var(--rounded);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hero Title */
+    .hero-block {
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-md);
+    }
+    .hero-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.15;
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+    .hero-subtitle {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    /* Module Navigation Bar */
+    .module-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .module-tab {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 2px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      text-align: left;
+      font-weight: 700;
+      font-size: var(--body-size);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .module-tab:hover {
+      background: var(--surface-container);
+      border-color: var(--on-surface);
+    }
+    .module-tab.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.8125rem;
+    }
+    .module-tab.is-active .step-badge {
+      background: var(--on-primary);
+      color: var(--primary);
+    }
+    .module-tab-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .module-tab-title {
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .module-tab-count {
+      font-size: var(--label-size);
+      font-weight: 500;
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Workspace Split */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .workspace-grid.ref-collapsed {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .workspace-grid.ref-collapsed .ref-panel {
+      display: none;
+    }
+
+    /* Inset Callout */
+    .inset {
+      border-left: var(--inset-rule);
+      background: var(--surface-container-low);
+      padding: var(--space-md) var(--space-lg);
+      margin-bottom: var(--space-md);
+    }
+    .inset-title {
+      font-weight: 800;
+      font-size: var(--subhead-size);
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+    .inset p {
+      margin: 0;
+      color: var(--on-surface);
+      max-width: 65ch;
+    }
+
+    /* Question Selector Strip */
+    .case-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .case-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 2px solid var(--outline-variant);
+      font-size: 0.875rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .case-chip:hover {
+      border-color: var(--on-surface);
+      background: var(--surface-container-low);
+    }
+    .case-chip.is-current {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .case-chip.is-solved {
+      border-color: var(--positive);
+    }
+    .case-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: var(--outline-variant);
+    }
+    .case-chip.is-solved .case-dot {
+      background: var(--positive);
+    }
+    .case-chip.is-current .case-dot {
+      background: var(--primary);
+    }
+
+    /* Prompt & Workbench Card */
+    .workbench {
+      border-top: 2px solid var(--on-surface);
+      padding-top: var(--space-md);
+    }
+    .prompt-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .prompt-category {
+      display: inline-block;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+      font-size: var(--label-size);
+      padding: 2px var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .prompt-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      margin: 0 0 var(--space-xs) 0;
+      line-height: 1.25;
+    }
+    .prompt-desc {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+
+    /* CIP / Book Metadata Card */
+    .bib-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-left: 5px solid var(--primary);
+      padding: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .bib-card-header {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--tertiary);
+      margin-bottom: var(--space-xs);
+    }
+    .bib-dl {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: var(--space-xs) var(--space-md);
+      margin: 0;
+      font-size: 0.9375rem;
+    }
+    .bib-dl dt {
+      font-weight: 700;
+      color: var(--on-surface-variant);
+    }
+    .bib-dl dd {
+      margin: 0;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    /* Segmented Inputs Grid */
+    .segments-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+      align-items: end;
+    }
+    .seg-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .seg-label {
+      font-weight: 700;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .seg-target-char {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--tertiary);
+    }
+    .seg-hint {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      min-height: 1.2em;
+    }
+    .seg-input, .seg-select {
+      width: 100%;
+      min-height: 48px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      text-align: center;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .seg-select {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      text-align: left;
+      padding-right: var(--space-lg);
+    }
+    .seg-input.is-wide {
+      font-size: 1.0625rem;
+    }
+    .seg-input.state-ok, .seg-select.state-ok {
+      background: var(--positive-container);
+      box-shadow: inset 0 0 0 2px var(--positive);
+    }
+    .seg-input.state-err, .seg-select.state-err {
+      background: var(--error-container);
+      box-shadow: inset 0 0 0 2px var(--error);
+    }
+    .seg-cell-msg {
+      font-size: var(--label-size);
+      font-weight: 700;
+      min-height: 1.4em;
+    }
+    .seg-cell-msg.ok { color: var(--positive); }
+    .seg-cell-msg.err { color: var(--error); }
+
+    /* Live Call Number Spine Preview */
+    .spine-preview-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-lg);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      margin-bottom: var(--space-md);
+    }
+    .spine-label {
+      min-width: 112px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 2px solid var(--on-surface);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1rem;
+      line-height: 1.35;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+    .spine-meta {
+      flex: 1 1 220px;
+    }
+    .spine-meta-title {
+      font-weight: 700;
+      font-size: 0.875rem;
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .spine-inline-code {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1.125rem;
+      color: var(--primary);
+    }
+
+    /* Buttons (Handbook Grounded Ledge) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      font: 700 0.9375rem/1.2 var(--font-label);
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 0;
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      box-shadow: var(--button-ground);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+    .button--secondary {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      box-shadow: var(--button-ground-secondary);
+      border: 1px solid var(--outline-variant);
+    }
+    .button--ghost {
+      background: var(--background);
+      color: var(--tertiary);
+      border: 1px solid var(--outline-variant);
+      box-shadow: none;
+    }
+    .button:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+    .button:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Yellow Focus State (Handbook Signature) */
+    .button:focus-visible,
+    .module-tab:focus-visible,
+    .case-chip:focus-visible,
+    .ref-tab:focus-visible,
+    .seg-input:focus-visible,
+    .seg-select:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 0;
+      box-shadow: var(--focus-bar);
+    }
+
+    /* Diagnostic Result Panel */
+    .diag-panel {
+      border-left: var(--inset-rule);
+      background: var(--surface-container-low);
+      padding: var(--space-md) var(--space-lg);
+      margin-top: var(--space-md);
+    }
+    .diag-panel.is-ok {
+      border-left: var(--inset-positive-rule);
+      background: var(--positive-container);
+    }
+    .diag-panel.is-err {
+      border-left: var(--inset-error-rule);
+      background: var(--error-container);
+    }
+    .diag-heading {
+      font-weight: 800;
+      font-size: var(--subhead-size);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .diag-list {
+      margin: var(--space-sm) 0 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .diag-item {
+      border-top: 1px solid var(--outline-variant);
+      padding: var(--space-sm) 0;
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: baseline;
+    }
+    .diag-item-code {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.9375rem;
+    }
+    .diag-item-code.ok { color: var(--positive); }
+    .diag-item-code.err { color: var(--error); }
+
+    /* Right Reference Panel */
+    .ref-panel {
+      border: 2px solid var(--on-surface);
+      background: var(--background);
+      padding: var(--space-md);
+    }
+    .ref-header {
+      border-bottom: 2px solid var(--on-surface);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .ref-title {
+      font-weight: 800;
+      font-size: var(--subhead-size);
+      margin: 0;
+    }
+    .ref-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .ref-tab {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .ref-tab.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      margin-bottom: var(--space-md);
+    }
+    .ref-table th {
+      text-align: left;
+      font-weight: 700;
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: 2px solid var(--on-surface);
+      color: var(--on-surface);
+    }
+    .ref-table td {
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+    }
+    .ref-mono {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .ref-note {
+      background: var(--surface-container-low);
+      border-left: 4px solid var(--tertiary);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      margin-bottom: var(--space-sm);
+    }
+    .ref-subhead {
+      margin: var(--space-md) 0 var(--space-xs) 0;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--on-surface);
+    }
+    .ref-subhead:first-child {
+      margin-top: 0;
+    }
+
+    /* Footer */
+    .page-footer {
+      border-top: 2px solid var(--outline-variant);
+      padding-top: var(--space-md);
+      margin-top: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    @media (max-width: 960px) {
+      .module-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+      }
+      .module-nav {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .bib-dl {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .diag-item {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Top Index Header -->
+    <div class="index-header">
+      <div class="index-brand">
+        <span>圖書資訊學 · 主題分析實務工具</span>
+        <span class="status-tag" id="progress-badge">已完成 0 / 20 題</span>
+      </div>
+      <div class="index-actions">
+        <button type="button" class="button button--secondary" id="toggle-ref-btn" onclick="toggleRefPanel()">收合對照表輔助面板</button>
+        <button type="button" class="button button--ghost" id="reset-all-btn" onclick="handleResetProgress(this)">重置練習紀錄</button>
+      </div>
+    </div>
+
+    <!-- Hero Heading -->
+    <header class="hero-block">
+      <h1 class="hero-title">作者號與索書號互動練習器</h1>
+      <p class="hero-subtitle">針對圖資系學生與圖書館編目實務人員設計，依序練習首尾五筆檢字法、四角號碼取碼（含團體與西洋著者）、同類書區分號與傳記取碼，以及完整索書號與 CIP 預行編目判讀。採分格輸入與即時逐碼診斷。</p>
+    </header>
+
+    <!-- 4-Module Switcher -->
+    <nav class="module-nav" aria-label="四大練習模組">
+      <button type="button" class="module-tab is-active" id="tab-m1" onclick="switchModule('m1')">
+        <span class="step-badge">01</span>
+        <span class="module-tab-meta">
+          <span class="module-tab-title">首尾五筆檢字法</span>
+          <span class="module-tab-count" id="count-m1">0 / 4 完成</span>
+        </span>
+      </button>
+      <button type="button" class="module-tab" id="tab-m2" onclick="switchModule('m2')">
+        <span class="step-badge">02</span>
+        <span class="module-tab-meta">
+          <span class="module-tab-title">四角號碼取碼</span>
+          <span class="module-tab-count" id="count-m2">0 / 9 完成</span>
+        </span>
+      </button>
+      <button type="button" class="module-tab" id="tab-m3" onclick="switchModule('m3')">
+        <span class="step-badge">03</span>
+        <span class="module-tab-meta">
+          <span class="module-tab-title">區分號與傳記診斷</span>
+          <span class="module-tab-count" id="count-m3">0 / 4 完成</span>
+        </span>
+      </button>
+      <button type="button" class="module-tab" id="tab-m4" onclick="switchModule('m4')">
+        <span class="step-badge">04</span>
+        <span class="module-tab-meta">
+          <span class="module-tab-title">完整索書號與 CIP</span>
+          <span class="module-tab-count" id="count-m4">0 / 3 完成</span>
+        </span>
+      </button>
+    </nav>
+
+    <!-- Main Split: Workbench + Quick Reference -->
+    <div class="workspace-grid" id="workspace-grid">
+      <main id="workbench-area">
+        <!-- Module Rule Summary -->
+        <section class="inset" aria-live="polite">
+          <h2 class="inset-title" id="module-rule-title">模組規則載入中…</h2>
+          <p id="module-rule-desc"></p>
+        </section>
+
+        <!-- Case Selector Chips -->
+        <div class="case-strip" id="case-strip" role="group" aria-label="練習題目選單"></div>
+
+        <!-- Exercise Area -->
+        <section class="workbench" id="exercise-workbench">
+          <div class="prompt-header">
+            <div>
+              <span class="prompt-category" id="case-category">題型</span>
+              <h3 class="prompt-title" id="case-title">題目標題</h3>
+              <p class="prompt-desc" id="case-desc"></p>
+            </div>
+          </div>
+
+          <!-- Optional Bibliographic / CIP Context Card -->
+          <div class="bib-card" id="bib-card" hidden>
+            <div class="bib-card-header" id="bib-card-header">館藏書目／CIP 資訊</div>
+            <dl class="bib-dl" id="bib-dl"></dl>
+          </div>
+
+          <!-- Segmented Input Cells -->
+          <div class="segments-wrap" id="segments-wrap"></div>
+
+          <!-- Live Call-Number Spine Preview (shown for modules 3 & 4 or any full call number) -->
+          <div class="spine-preview-wrap" id="spine-preview-wrap" hidden>
+            <div class="spine-label" id="spine-label" aria-label="實體書標即時預覽"></div>
+            <div class="spine-meta">
+              <p class="spine-meta-title">實體書標排架即時預覽（由上至下對應書背標籤）</p>
+              <div class="spine-inline-code" id="spine-inline"></div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="btn-row">
+            <button type="button" class="button" id="check-btn" onclick="checkCurrentCase()">即時檢核與逐碼診斷</button>
+            <button type="button" class="button button--secondary" onclick="toggleHint()">檢視解題提示</button>
+            <button type="button" class="button button--secondary" onclick="revealAnswer()">顯示標準答案與拆解</button>
+            <button type="button" class="button button--secondary" onclick="nextCase()">下一題</button>
+          </div>
+
+          <!-- Hint Box -->
+          <div class="ref-note" id="hint-box" hidden></div>
+
+          <!-- Per-Code Diagnostic Feedback -->
+          <div class="diag-panel" id="diag-panel">
+            <h4 class="diag-heading" id="diag-heading">請於上方分格輸入代碼，系統將即時進行逐碼診斷</h4>
+            <p id="diag-summary">輸入後可直接點擊「即時檢核與逐碼診斷」，或按 Enter 鍵快速送出。</p>
+            <ul class="diag-list" id="diag-list"></ul>
+          </div>
+        </section>
+      </main>
+
+      <!-- Collapsible / Side Quick-Reference Panel -->
+      <aside class="ref-panel" id="ref-panel" aria-label="編目對照表輔助面板">
+        <div class="ref-header">
+          <h2 class="ref-title">隨查對照表輔助面板</h2>
+          <span class="status-tag">速查</span>
+        </div>
+        <div class="ref-tabs" role="tablist" aria-label="對照表分類">
+          <button type="button" class="ref-tab is-active" id="reftab-wubi" onclick="switchRefTab('wubi')">五筆與時代</button>
+          <button type="button" class="ref-tab" id="reftab-four" onclick="switchRefTab('four')">四角與西洋表</button>
+          <button type="button" class="ref-tab" id="reftab-dist" onclick="switchRefTab('dist')">區分號與傳記</button>
+          <button type="button" class="ref-tab" id="reftab-ccl" onclick="switchRefTab('ccl')">中圖法與書標</button>
+        </div>
+        <div id="ref-content"></div>
+      </aside>
+    </div>
+
+    <footer class="page-footer">
+      <span>資料依據：曾品方《主題分析》課程講義（輔仁大學圖書資訊學系）、張慧銖等（2016）《主題分析》、國家圖書館《中文圖書分類法》暨編目園地技術規範、王雲五《四角號碼檢字法》。</span>
+      <span>本工具支援離線自主練習，進度會自動保存於工作階段。</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    const MODULES = {
+      m1: {
+        id: 'm1',
+        title: `模組一：首尾五筆檢字法練習器`,
+        ruleTitle: `首尾五筆公式：時代碼（1碼）＋ 前三字各取「首筆＋末筆」相加（3碼）＝ 4碼`,
+        ruleDesc: `筆形代碼為 1點（、）、2橫（一）、3直（｜）、4撇（丿）、5捺（ㄟ）。若總和為10，記為0；草字頭「艹」依書寫習慣以直筆（3）起筆；機關團體先取習用簡稱（如文建會）。`,
+        defaultRefTab: 'wubi',
+        cases: [
+          {
+            id: `m1-1`,
+            category: `個人著者（民國）`,
+            title: `林語堂`,
+            desc: `請依序輸入「時代碼」與「林、語、堂」三字的首尾五筆相加數碼。`,
+            bib: null,
+            hint: `林語堂為民國時期作家（時代碼 8）。林：起筆橫(2)、末筆捺(5)；語：起筆點(1)、末筆橫(2)；堂：起筆直(3)、末筆橫(2)。`,
+            segments: [
+              { label: `時代碼`, targetChar: `民國`, hint: `中國時代表`, expected: `8`, maxLen: 1, reason: `林語堂為民國／現代人物，依中國時代表取 8。` },
+              { label: `第1字`, targetChar: `林`, hint: `首筆＋末筆`, expected: `7`, maxLen: 1, reason: `「林」字楷書首筆為橫（2），末筆為捺（5），2＋5＝7。` },
+              { label: `第2字`, targetChar: `語`, hint: `首筆＋末筆`, expected: `3`, maxLen: 1, reason: `「語」字言部首筆為點（1），口末筆為橫（2），1＋2＝3。` },
+              { label: `第3字`, targetChar: `堂`, hint: `首筆＋末筆`, expected: `5`, maxLen: 1, reason: `「堂」字上部首筆為直（3），土末筆為橫（2），3＋2＝5。` }
+            ]
+          },
+          {
+            id: `m1-2`,
+            category: `團體著者（取簡稱）`,
+            title: `行政院文化建設委員會`,
+            desc: `機關團體有習用簡稱時，先取簡稱再逐字取首尾五筆。請填入時代碼與簡稱三字之碼。`,
+            bib: { header: `機關簡稱提示`, rows: [[`機關全稱`, `行政院文化建設委員會`], [`習用簡稱`, `文建會（民國機關）`]] },
+            hint: `取簡稱「文建會」（時代碼 8）。文：1＋5；建：2＋5；會：4＋2。`,
+            segments: [
+              { label: `時代碼`, targetChar: `民國`, hint: `民國機關`, expected: `8`, maxLen: 1, reason: `民國時期機關團體，時代碼取 8。` },
+              { label: `簡稱第1字`, targetChar: `文`, hint: `首筆＋末筆`, expected: `6`, maxLen: 1, reason: `「文」首筆點（1）＋末筆捺（5）＝6。` },
+              { label: `簡稱第2字`, targetChar: `建`, hint: `首筆＋末筆`, expected: `7`, maxLen: 1, reason: `「建」首筆橫折屬橫（2）＋廴末筆捺（5）＝7。` },
+              { label: `簡稱第3字`, targetChar: `會`, hint: `首筆＋末筆`, expected: `6`, maxLen: 1, reason: `「會」首筆撇（4）＋曰末筆橫（2）＝6。` }
+            ]
+          },
+          {
+            id: `m1-3`,
+            category: `特殊筆形（草字頭規則）`,
+            title: `蘇東坡（宋代）`,
+            desc: `測驗宋代時代碼與「艹」草字頭的特殊起筆規則，請填入 4 碼著者號。`,
+            bib: null,
+            hint: `宋代時代碼為 5。依國家圖書館規範，草字頭「艹」依書寫習慣以「直筆（3）」起筆；「蘇」末筆為點（1）。`,
+            segments: [
+              { label: `時代碼`, targetChar: `宋代`, hint: `宋及遼金元`, expected: `5`, maxLen: 1, reason: `蘇軾（蘇東坡）為宋代人，中國時代表取 5。` },
+              { label: `第1字`, targetChar: `蘇`, hint: `注意艹起筆`, expected: `4`, maxLen: 1, reason: `「蘇」草字頭依規範以直（3）起筆，末筆為魚字四點之點（1），3＋1＝4。` },
+              { label: `第2字`, targetChar: `東`, hint: `首筆＋末筆`, expected: `7`, maxLen: 1, reason: `「東」首筆橫（2）＋末筆捺（5）＝7。` },
+              { label: `第3字`, targetChar: `坡`, hint: `首筆＋末筆`, expected: `7`, maxLen: 1, reason: `「坡」土旁首筆橫（2）＋末筆捺（5）＝7。` }
+            ]
+          },
+          {
+            id: `m1-4`,
+            category: `團體著者（三字機構）`,
+            title: `教育部`,
+            desc: `三字機關名稱無須簡稱，直接取時代碼與「教、育、部」三字首尾五筆相加。`,
+            bib: null,
+            hint: `民國機構時代碼為 8。教：首橫(2)末捺(5)；育：首點(1)末橫(2)；部：首點(1)末直(3)。`,
+            segments: [
+              { label: `時代碼`, targetChar: `民國`, hint: `民國機關`, expected: `8`, maxLen: 1, reason: `民國時期中央機關，時代碼取 8。` },
+              { label: `第1字`, targetChar: `教`, hint: `首筆＋末筆`, expected: `7`, maxLen: 1, reason: `「教」首筆橫（2）＋末筆捺（5）＝7。` },
+              { label: `第2字`, targetChar: `育`, hint: `首筆＋末筆`, expected: `3`, maxLen: 1, reason: `「育」首筆點（1）＋月末筆橫（2）＝3。` },
+              { label: `第3字`, targetChar: `部`, hint: `首筆＋末筆`, expected: `4`, maxLen: 1, reason: `「部」立字首筆點（1）＋阝末筆直（3）＝4。` }
+            ]
+          }
+        ]
+      },
+      m2: {
+        id: 'm2',
+        title: `模組二：四角號碼取碼練習器`,
+        ruleTitle: `四角號碼歌訣：一橫二垂三點捺，點下帶橫變零頭；叉四插五方塊六，七角八八小是九`,
+        ruleDesc: `無論個人或團體均以取足 4 碼為原則；單筆與複筆並列時優先取複筆（0,4,5,6,7,8,9）。中文個人依單姓雙名（2+1+1）、單姓單名（2+2）、複姓單名（1+1+2）、複姓雙名（1+1+1+1）取碼；西洋著者逕依原文查羅馬字母表。`,
+        defaultRefTab: 'four',
+        cases: [
+          {
+            id: `m2-1`,
+            category: `單姓雙名（2+1+1）`,
+            title: `余德慧`,
+            desc: `單姓雙名（共3字）：姓氏「余」取左上與右上 2 碼，名「德、慧」各取左上角 1 碼。`,
+            bib: { header: `輔仁大學圖書館館藏實例`, rows: [[`題名`, `生死學十四講 = Fourteen lessons of living with death`], [`作者`, `余德慧, 石佳儀作`]] },
+            hint: `「余」上為人字（八筆 8），一筆覆蓋兩角時次角作 0；「德」左為雙人旁垂筆（2）；「慧」上部為兩「丰」插筆（5）。`,
+            segments: [
+              { label: `姓・左上`, targetChar: `余`, hint: `單姓取前2碼`, expected: `8`, maxLen: 1, reason: `「余」上方「人」為八筆複筆，左上角取 8。` },
+              { label: `姓・右上`, targetChar: `余`, hint: `一筆蓋兩角`, expected: `0`, maxLen: 1, reason: `「人」筆形已覆蓋左右兩上角，故右上角作 0。` },
+              { label: `名1・左上`, targetChar: `德`, hint: `取左上角1碼`, expected: `2`, maxLen: 1, reason: `「德」左偏旁「彳」起筆為垂筆，左上角取 2。` },
+              { label: `名2・左上`, targetChar: `慧`, hint: `取左上角1碼`, expected: `5`, maxLen: 1, reason: `「慧」左上為「丰」之插筆複筆（切過橫筆），取 5。` }
+            ]
+          },
+          {
+            id: `m2-2`,
+            category: `單姓單名（2+2）`,
+            title: `胡適`,
+            desc: `單姓單名（共2字）：「胡」取左上、右上 2 碼，「適」取左上、右上 2 碼。`,
+            bib: null,
+            hint: `「胡」左「古」上部為叉筆(4)，右「月」右上為角(7)；「適」左「辶」首筆點(3)，右上「商」頭為點下帶橫「亠」(0)。`,
+            segments: [
+              { label: `姓・左上`, targetChar: `胡`, hint: `單姓取2碼`, expected: `4`, maxLen: 1, reason: `「胡」左半「古」上部交叉成十字叉筆，取 4。` },
+              { label: `姓・右上`, targetChar: `胡`, hint: `單姓第2碼`, expected: `7`, maxLen: 1, reason: `「胡」右半「月」右上角為橫折轉角，取 7。` },
+              { label: `名・左上`, targetChar: `適`, hint: `單名取2碼`, expected: `3`, maxLen: 1, reason: `「適」左邊「辶」起筆為點，左上角取 3。` },
+              { label: `名・右上`, targetChar: `適`, hint: `單名第2碼`, expected: `0`, maxLen: 1, reason: `「適」內右上部「亠」為點下帶橫，取零頭 0。` }
+            ]
+          },
+          {
+            id: `m2-3`,
+            category: `複姓單名（1+1+2）`,
+            title: `諸葛亮`,
+            desc: `複姓單名（共3字）：複姓「諸、葛」各取左上角 1 碼，單名「亮」取左上、右上 2 碼。`,
+            bib: null,
+            hint: `「諸」言旁頭為點下帶橫(0)；「葛」艹頭兩叉(4)；「亮」上部京字頭「亠」覆蓋兩上角(0,0)。`,
+            segments: [
+              { label: `複姓1・左上`, targetChar: `諸`, hint: `取左上1碼`, expected: `0`, maxLen: 1, reason: `「諸」左為言字旁，上部點下帶橫（亠）取 0。` },
+              { label: `複姓2・左上`, targetChar: `葛`, hint: `取左上1碼`, expected: `4`, maxLen: 1, reason: `「葛」上部草字頭交叉處為叉筆複筆，取 4。` },
+              { label: `名・左上`, targetChar: `亮`, hint: `單名取2碼`, expected: `0`, maxLen: 1, reason: `「亮」頂部「亠」為點下帶橫，左上角取 0。` },
+              { label: `名・右上`, targetChar: `亮`, hint: `一筆蓋兩角`, expected: `0`, maxLen: 1, reason: `「亠」覆蓋左右兩上角，故右上角作 0。` }
+            ]
+          },
+          {
+            id: `m2-4`,
+            category: `複姓雙名（1+1+1+1）`,
+            title: `司馬相如`,
+            desc: `複姓雙名（共4字）：複姓二字與雙名二字依序各取左上角 1 碼，合計 4 碼。`,
+            bib: null,
+            hint: `「司」起筆橫(1)；「馬」左上角折角(7)；「相」左木旁交叉叉筆(4)；「如」左女旁交叉叉筆(4)。`,
+            segments: [
+              { label: `複姓1・左上`, targetChar: `司`, hint: `前四字各1碼`, expected: `1`, maxLen: 1, reason: `「司」左上角為橫筆起筆，取 1。` },
+              { label: `複姓2・左上`, targetChar: `馬`, hint: `前四字各1碼`, expected: `7`, maxLen: 1, reason: `「馬」左上角為橫折轉角，取 7。` },
+              { label: `名1・左上`, targetChar: `相`, hint: `前四字各1碼`, expected: `4`, maxLen: 1, reason: `「相」左偏旁「木」呈十字交叉叉筆，取 4。` },
+              { label: `名2・左上`, targetChar: `如`, hint: `前四字各1碼`, expected: `4`, maxLen: 1, reason: `「如」左偏旁「女」筆畫交叉成叉筆，取 4。` }
+            ]
+          },
+          {
+            id: `m2-5`,
+            category: `中文團體（三字簡稱 2+1+1）`,
+            title: `中央研究院（簡稱：中研院）`,
+            desc: `三個字的機關團體簡稱：首字取 2 碼（左上、右上），其餘兩字各取左上角 1 碼。`,
+            bib: { header: `團體簡稱取碼位數規範`, rows: [[`二字簡稱`, `每字各取 2 碼（2+2）`], [`三字簡稱（本題）`, `首字 2 碼，其餘兩字各 1 碼（2+1+1）`], [`四字以上簡稱`, `取前四字各 1 碼（1+1+1+1）`]] },
+            hint: `簡稱「中研院」：「中」字中豎貫穿方口為插筆(5)，左右對稱覆蓋次角作 0；「研」石字首橫(1)；「院」左耳旁阝首角(7)。`,
+            segments: [
+              { label: `首字・左上`, targetChar: `中`, hint: `首字取2碼`, expected: `5`, maxLen: 1, reason: `「中」為垂直筆貫穿方口，屬插筆複筆，左上角取 5。` },
+              { label: `首字・右上`, targetChar: `中`, hint: `對稱作0`, expected: `0`, maxLen: 1, reason: `「中」上部筆形對稱覆蓋兩上角，故右上角作 0。` },
+              { label: `第2字・左上`, targetChar: `研`, hint: `取左上1碼`, expected: `1`, maxLen: 1, reason: `「研」左偏旁「石」起筆為橫，左上角取 1。` },
+              { label: `第3字・左上`, targetChar: `院`, hint: `取左上1碼`, expected: `7`, maxLen: 1, reason: `「院」左偏旁「阝」上部為角筆複筆，取 7。` }
+            ]
+          },
+          {
+            id: `m2-6`,
+            category: `中文團體（全稱去起始字樣）`,
+            title: `財團法人國家政策研究基金會`,
+            desc: `無習用簡稱之團體著者，依全稱前四字取碼；起始若有「財團法人、中華民國、臺灣省」等字樣則不計入。`,
+            bib: { header: `團體取碼規則提醒`, rows: [[`不計入字樣`, `中華民國、臺閩地區、臺灣地區、臺灣省、財團法人、社團法人、有限責任`], [`實際取碼前四字`, `國、家、政、策（各取左上角 1 碼）`]] },
+            hint: `略去「財團法人」，取「國家政策」：國(方框6)、家(宀起點3)、政(正首橫1)、策(竹頭八形8)。`,
+            segments: [
+              { label: `第1字`, targetChar: `國`, hint: `各取左上1碼`, expected: `6`, maxLen: 1, reason: `「國」外圍為方框「囗」，左上角取 6。` },
+              { label: `第2字`, targetChar: `家`, hint: `各取左上1碼`, expected: `3`, maxLen: 1, reason: `「家」頂部「宀」起筆為點，左上角取 3。` },
+              { label: `第3字`, targetChar: `政`, hint: `各取左上1碼`, expected: `1`, maxLen: 1, reason: `「政」左半「正」首筆為橫，左上角取 1。` },
+              { label: `第4字`, targetChar: `策`, hint: `各取左上1碼`, expected: `8`, maxLen: 1, reason: `「策」頂部竹字頭呈八形複筆，左上角取 8。` }
+            ]
+          },
+          {
+            id: `m2-7`,
+            category: `西洋雙名著者（2+1+1）`,
+            title: `Henry, O. B.`,
+            desc: `西洋雙名著者取「姓氏前兩字母（2碼）＋雙名各自首字母（各1碼）」，查羅馬字母號碼表取足 4 碼。`,
+            bib: null,
+            hint: `查輔助面板羅馬字母實例表：A, H, O ＝ 0；B, P ＝ 1；E ＝ 4；M ＝ 8。`,
+            segments: [
+              { label: `姓・字母1`, targetChar: `H`, hint: `查羅馬字母表`, expected: `0`, maxLen: 1, reason: `雙名著者取姓氏前兩字母：H 對照羅馬字母號碼表為 0。` },
+              { label: `姓・字母2`, targetChar: `e`, hint: `查羅馬字母表`, expected: `4`, maxLen: 1, reason: `e 對照羅馬字母號碼表為 4。` },
+              { label: `名1・首字`, targetChar: `O`, hint: `第一名首字母`, expected: `0`, maxLen: 1, reason: `雙名第一字「O.」取首字母 O，代碼為 0。` },
+              { label: `名2・首字`, targetChar: `B`, hint: `第二名首字母`, expected: `1`, maxLen: 1, reason: `雙名第二字「B.」取首字母 B，代碼為 1（合計 0401）。` }
+            ]
+          },
+          {
+            id: `m2-8`,
+            category: `西洋單名著者（2+2）`,
+            title: `Monroe, Paul`,
+            desc: `西洋單名著者（姓氏＋單一名字）：姓氏與名字均依各自「前兩個字母」查羅馬字母號碼表各取 2 碼。`,
+            bib: null,
+            hint: `姓 Monroe 取「Mo」，名 Paul 取「Pa」。查表：M＝8、o＝0、P＝1、a＝0。`,
+            segments: [
+              { label: `姓・字母1`, targetChar: `M`, hint: `單名姓取2碼`, expected: `8`, maxLen: 1, reason: `M 對照羅馬字母號碼表為 8。` },
+              { label: `姓・字母2`, targetChar: `o`, hint: `單名姓第2碼`, expected: `0`, maxLen: 1, reason: `o 對照羅馬字母號碼表為 0。` },
+              { label: `名・字母1`, targetChar: `P`, hint: `單名取2碼`, expected: `1`, maxLen: 1, reason: `P 對照羅馬字母號碼表為 1。` },
+              { label: `名・字母2`, targetChar: `a`, hint: `單名第2碼`, expected: `0`, maxLen: 1, reason: `a 對照羅馬字母號碼表為 0（合計 8010）。` }
+            ]
+          },
+          {
+            id: `m2-9`,
+            category: `西洋團體著者（4字以上）`,
+            title: `American Home Book Press`,
+            desc: `四個字以上之西洋機關團體名稱，依「前四個字的首字母」查羅馬字母號碼表各取 1 碼。`,
+            bib: { header: `西洋團體著者規則`, rows: [[`4字以上團體`, `取前 4 個字之首字母（各 1 碼）`], [`3字以內團體`, `準用西洋雙名（2+1+1）或單名（2+2）取碼規則`]] },
+            hint: `依序取 A, H, B, P：A＝0、H＝0、B＝1、P＝1。`,
+            segments: [
+              { label: `第1字首`, targetChar: `A`, hint: `American`, expected: `0`, maxLen: 1, reason: `第 1 字 American 首字母 A 查表為 0。` },
+              { label: `第2字首`, targetChar: `H`, hint: `Home`, expected: `0`, maxLen: 1, reason: `第 2 字 Home 首字母 H 查表為 0。` },
+              { label: `第3字首`, targetChar: `B`, hint: `Book`, expected: `1`, maxLen: 1, reason: `第 3 字 Book 首字母 B 查表為 1。` },
+              { label: `第4字首`, targetChar: `P`, hint: `Press`, expected: `1`, maxLen: 1, reason: `第 4 字 Press 首字母 P 查表為 1（合計 0011）。` }
+            ]
+          }
+        ]
+      },
+      m3: {
+        id: 'm3',
+        title: `模組三：同類書區分號與傳記取碼診斷`,
+        ruleTitle: `區分符號規範：冒號「:」區分不同著者（從 :2 起），槓號「-」區分同著者不同作品（從 -2 起）`,
+        ruleDesc: `「著者區分號」用於同類號中不同作者卻撞號之情形；「作品號」用於同一作者在同類號下的第 2 部以上作品；「傳記作品」為集中同一傳主文獻，先取被傳者號，再於下一行記傳記作者號（輔助區分號）。`,
+        defaultRefTab: 'dist',
+        cases: [
+          {
+            id: `m3-1`,
+            category: `著者區分號（:）`,
+            title: `松下幸之助 vs. 馬爾騰（同類號撞號）`,
+            desc: `館內已藏松下幸之助《修身》類勵志散文（192.1 8335），現新到馬爾騰同類勵志散文，首尾五筆同為 8335，請為馬爾騰建立完整類號與作者號。`,
+            bib: { header: `館藏既有紀錄`, rows: [[`既有館藏`, `192.1 8335（松下幸之助著）`], [`新進圖書`, `馬爾騰著，首尾五筆同為 8335，分類號同為 192.1`]] },
+            hint: `不同著者撞號應加「著者區分號」，識別符號為冒號（:），自 :2 起編。`,
+            showSpine: true,
+            segments: [
+              { label: `分類號`, targetChar: `修身`, hint: `中圖法類號`, expected: `192.1`, maxLen: 8, isWide: true, reason: `勵志散文歸入中圖法「192.1 修身」。` },
+              { label: `著者號`, targetChar: `馬爾騰`, hint: `首尾五筆`, expected: `8335`, maxLen: 6, reason: `馬爾騰首尾五筆著者號為 8335。` },
+              { label: `區分號`, targetChar: `撞號`, hint: `冒號或槓號`, expected: `:2`, maxLen: 5, reason: `區分「不同著者」之相同著者號，使用冒號「:2」（依自然數序 2, 3, ... 排列）。` }
+            ]
+          },
+          {
+            id: `m3-2`,
+            category: `作品號（-）`,
+            title: `松下幸之助第三部同類作品《我的座右銘》`,
+            desc: `館內已收藏松下幸之助《創造自己的命運》(192.1 8335) 與《路是無限的寬廣》(192.1 8335-2)，現新進其第三本《我的座右銘》，請建構索書號。`,
+            bib: { header: `同作者同類號既有作品`, rows: [[`第1本`, `192.1 8335《創造自己的命運》`], [`第2本`, `192.1 8335-2《路是無限的寬廣》`], [`第3本（本題）`, `《我的座右銘》（同類號、同著者）`]] },
+            hint: `同一作者之不同作品應加「作品號」，識別符號為槓號（-），自 -2 起編，第3本為 -3。`,
+            showSpine: true,
+            segments: [
+              { label: `分類號`, targetChar: `修身`, hint: `中圖法類號`, expected: `192.1`, maxLen: 8, isWide: true, reason: `分類號仍為 192.1。` },
+              { label: `著者號`, targetChar: `松下`, hint: `首尾五筆`, expected: `8335`, maxLen: 6, reason: `松下幸之助首尾五筆著者號為 8335。` },
+              { label: `作品號`, targetChar: `第3本`, hint: `槓號起編`, expected: `-3`, maxLen: 5, reason: `區分「同一作者」之不同同類作品，使用槓號「-3」（注意不可誤用冒號 :3）。` }
+            ]
+          },
+          {
+            id: `m3-3`,
+            category: `傳記取碼（被傳者集中原則）`,
+            title: `陳君撰寫《林語堂傳》`,
+            desc: `為將同一傳主之傳記集中排架，傳記應按「被傳者」取同類書區分號，再於下一行記「傳記作者」號為輔助區分號。請完成傳記排架建號。`,
+            bib: { header: `傳記編目參數`, rows: [[`分類號`, `782.886（中國現代分傳）`], [`被傳者（傳主）`, `林語堂（首尾五筆 8735）`], [`傳記作者（研究者）`, `陳君（首尾五筆 8717）`]] },
+            hint: `切記不可將傳記作者（8717）放主號，否則林語堂各本傳記會散落書架各處！主號應填被傳者 8735，下一行輔助區分號填研究者 8717。`,
+            showSpine: true,
+            segments: [
+              { label: `分類號`, targetChar: `傳記`, hint: `分傳類號`, expected: `782.886`, maxLen: 10, isWide: true, reason: `依題目書目給定之中國現代個人傳記類號 782.886。` },
+              { label: `主號（被傳者）`, targetChar: `林語堂`, hint: `先取傳主`, expected: `8735`, maxLen: 6, reason: `傳記必須改按「被傳者（林語堂）」取主著者號 8735，才能集中同一傳主資料。` },
+              { label: `輔助區分號（作者）`, targetChar: `陳君`, hint: `記於下一行`, expected: `8717`, maxLen: 6, reason: `將傳記研究者（陳君 8717）記於被傳者號下一行，作為同傳主不同傳記之排序依據。` }
+            ]
+          },
+          {
+            id: `m3-4`,
+            category: `綜合區分符號診斷`,
+            title: `複合區分標記判讀（8654:2-4）`,
+            desc: `某館藏紀錄顯示作者區分欄位為「8654:2-4」。請分別判讀其中的主著者號、著者區分號與作品號意義，完成結構拆解。`,
+            bib: null,
+            hint: `冒號「:2」表示第2位同為 8654 之著者；槓號「-4」表示該位著者的第4本同類作品。`,
+            segments: [
+              { label: `主著者號`, targetChar: `基礎碼`, hint: `4碼數字`, expected: `8654`, maxLen: 6, reason: `8654 為首尾五筆／四角號碼取得之基礎著者號。` },
+              { label: `著者區分號`, targetChar: `位次`, hint: `含冒號`, expected: `:2`, maxLen: 5, reason: `:2 代表此著者為該類號中第 2 位共用 8654 的不同著者。` },
+              { label: `作品號`, targetChar: `冊序`, hint: `含槓號`, expected: `-4`, maxLen: 5, reason: `-4 代表該第 2 位著者在此類號下的第 4 部不同作品。` }
+            ]
+          }
+        ]
+      },
+      m4: {
+        id: 'm4',
+        title: `模組四：完整索書號拆解與 CIP 預行編目判讀`,
+        ruleTitle: `完整索書號六大結構：特藏號 → 分類號 → 作者號（含區分號／作品號）→ 年代號 → 冊次號 → 複本號`,
+        ruleDesc: `檢視實務書標與 CIP 預行編目紀錄時，需同時辨識各層級標記的排架次序，並依套書性質決定「套編 / 單編 / 套分套編 / 套分單編」。`,
+        defaultRefTab: 'ccl',
+        cases: [
+          {
+            id: `m4-1`,
+            category: `完整索書號六層拆解`,
+            title: `R 569.833 8654:2-4 2006 v.8 c.2`,
+            desc: `請將來源完整索書號範例拆解填入以下六個結構欄位，並觀察右側書標即時排架結果。`,
+            bib: null,
+            hint: `R 為參考書特藏號；569.833 為分類號；8654:2-4 為作者號及區分與作品號；2006 為年代號；v.8 為冊次號；c.2 為複本號。`,
+            showSpine: true,
+            segments: [
+              { label: `特藏號`, targetChar: `藏別`, hint: `如 R/M/P`, expected: `R`, maxLen: 4, reason: `R 代表 Reference（參考書）特藏符號。` },
+              { label: `分類號`, targetChar: `學科`, hint: `含小數點`, expected: `569.833`, maxLen: 10, isWide: true, reason: `569.833 為中圖法指定學科分類號（第3與第4位間加圓點）。` },
+              { label: `作者與區分`, targetChar: `著者`, hint: `含:與-`, expected: `8654:2-4`, maxLen: 12, isWide: true, reason: `8654:2-4 包含基礎作者號 8654、著者區分號 :2 與作品號 -4。` },
+              { label: `年代號`, targetChar: `版次年`, hint: `西元年份`, expected: `2006`, maxLen: 6, reason: `2006 標示作品之出版版次或內容年代。` },
+              { label: `冊次號`, targetChar: `卷冊`, hint: `v.開頭`, expected: `v.8`, maxLen: 6, reason: `v.8（volume 8）標示套書或期刊之卷冊次號。` },
+              { label: `複本號`, targetChar: `部次`, hint: `c.開頭`, expected: `c.2`, maxLen: 6, reason: `c.2（copy 2）標示該書為同館藏第 2 複本。` }
+            ]
+          },
+          {
+            id: `m4-2`,
+            category: `CIP 預行編目判讀與建號`,
+            title: `判讀 CIP：《生死學十四講》`,
+            desc: `根據下方模擬國家圖書館 CIP 預行編目與本館既有館藏狀況，填入正確分類號、四角號碼著者號及作品號。`,
+            bib: {
+              header: `CIP 預行編目暨本館館藏查核`,
+              rows: [
+                [`正題名／並列題名`, `生死學十四講 = Fourteen lessons of living with death`],
+                [`著者／版本`, `余德慧, 石佳儀作（2003 出版）`],
+                [`CIP 預擬類號`, `191.9（中國哲學／人生哲學專題）`],
+                [`本館查核`, `本館已有余德慧著同類書 3 冊（至 191.9 8025-3）`]
+              ]
+            },
+            hint: `分類號依 CIP 給 191.9；余德慧四角號碼於模組二已求得為 8025；館內已有至 -3，本新進作品應編為 -4。`,
+            showSpine: true,
+            segments: [
+              { label: `分類號`, targetChar: `CIP類號`, hint: `依CIP判讀`, expected: `191.9`, maxLen: 8, isWide: true, reason: `依 CIP 預擬分類號歸入 191.9。` },
+              { label: `四角著者號`, targetChar: `余德慧`, hint: `4碼`, expected: `8025`, maxLen: 6, reason: `「余」80 ＋「德」2 ＋「慧」5 ＝ 8025。` },
+              { label: `作品號`, targetChar: `第4本`, hint: `含槓號`, expected: `-4`, maxLen: 5, reason: `因館內同類號已有余氏前 3 部作品（至 -3），故本冊作品號為 -4。` }
+            ]
+          },
+          {
+            id: `m4-3`,
+            category: `套書編目與複分判讀`,
+            title: `民國史叢書《628.08 2854 v.8 pt.1》`,
+            desc: `有一套民國史叢書，整套給予單一較大類號並只編 1 筆書目紀錄。請判讀其套書編目類型，並拆解類號「628.08」與卷冊分部標記。`,
+            bib: {
+              header: `套書編目政策與索書號`,
+              rows: [
+                [`主題與形式`, `民國史（主表 628）＋ 叢書（總論複分 08）`],
+                [`書目做法`, `整套分類、整套只編 1 筆書目紀錄，各冊題名著錄於內容註`],
+                [`完整索書號`, `628.08 / 2854 / v.8 / pt.1`]
+              ]
+            },
+            hint: `「整套分類、整套只編 1 筆書目紀錄」為套分套編；主類 628 加總論複分 08 記為 628.08（保留一顆0）；v.8 為第8卷，pt.1 為第1分部。`,
+            showSpine: true,
+            segments: [
+              {
+                label: `套書編目類型`,
+                targetChar: `政策判斷`,
+                hint: `整套分類＋1筆紀錄`,
+                type: `select`,
+                options: [
+                  { value: ``, label: `請選擇套書編目方式…` },
+                  { value: `套分套編`, label: `套分套編（整套分類、整套編1筆）` },
+                  { value: `套分單編`, label: `套分單編（整套分類、各冊獨立編目）` },
+                  { value: `單分單編`, label: `單編（各冊依個別主題分類並獨立編目）` }
+                ],
+                expected: `套分套編`,
+                reason: `題幹為整套給予共同較大類號「628.08」且只編制 1 筆書目紀錄，屬於「套分套編」。`
+              },
+              { label: `分類號`, targetChar: `民國史叢書`, hint: `628＋08`, expected: `628.08`, maxLen: 8, isWide: true, reason: `628（民國史）加總論複分 08（叢書）組配為 628.08。` },
+              { label: `編者號`, targetChar: `著者`, hint: `4碼`, expected: `2854`, maxLen: 6, reason: `2854 為該叢書共同編者之著者號。` },
+              { label: `卷次＋分部`, targetChar: `冊次`, hint: `例 v.8 pt.1`, expected: `v.8 pt.1`, maxLen: 12, isWide: true, reason: `v.8 為第 8 卷，pt.1（part 1）標示該卷之第 1 分部。` }
+            ]
+          }
+        ]
+      }
+    };
+
+    const REF_PANELS = {
+      wubi: `
+        <h3 class="ref-subhead">首尾五筆基本筆形對照</h3>
+        <table class="ref-table">
+          <thead><tr><th>號碼</th><th>筆形名稱</th><th>筆畫寫法</th><th>說明</th></tr></thead>
+          <tbody>
+            <tr><td class="ref-mono">1</td><td>點</td><td class="ref-mono">丶</td><td>含左點、右點、提挑等</td></tr>
+            <tr><td class="ref-mono">2</td><td>橫</td><td class="ref-mono">一</td><td>含橫、橫折（如建、口末筆）</td></tr>
+            <tr><td class="ref-mono">3</td><td>直</td><td class="ref-mono">｜</td><td>直豎、豎鉤；草字頭「艹」起筆作 3</td></tr>
+            <tr><td class="ref-mono">4</td><td>撇</td><td class="ref-mono">丿</td><td>斜撇、豎撇</td></tr>
+            <tr><td class="ref-mono">5</td><td>捺</td><td class="ref-mono">ㄟ</td><td>斜捺、平捺（如廴、辶末筆）</td></tr>
+          </tbody>
+        </table>
+        <div class="ref-note"><strong>取碼口訣：</strong>單字取「首筆＋末筆」相加（若等於 10 記 0）；連同「時代碼」共取 4 碼。團體取習用簡稱。</div>
+        <h3 class="ref-subhead">中國時代表</h3>
+        <table class="ref-table">
+          <thead><tr><th>時代碼</th><th>朝代／時期</th></tr></thead>
+          <tbody>
+            <tr><td class="ref-mono">1</td><td>先秦；上古</td></tr>
+            <tr><td class="ref-mono">2</td><td>漢及三國；中古</td></tr>
+            <tr><td class="ref-mono">3</td><td>晉及南北朝</td></tr>
+            <tr><td class="ref-mono">4</td><td>唐及五代</td></tr>
+            <tr><td class="ref-mono">5</td><td>宋及遼金元；近古</td></tr>
+            <tr><td class="ref-mono">6</td><td>明</td></tr>
+            <tr><td class="ref-mono">7</td><td>清；近代</td></tr>
+            <tr><td class="ref-mono">8</td><td>民國；現代</td></tr>
+          </tbody>
+        </table>
+      `,
+      four: `
+        <h3 class="ref-subhead">四角號碼十種筆形（胡適歌訣）</h3>
+        <div class="ref-note"><strong>一橫二垂三點捺，點下帶橫變零頭；<br>叉四插五方塊六，七角八八小是九。</strong></div>
+        <table class="ref-table">
+          <thead><tr><th>碼</th><th>筆形</th><th>代表字形</th><th>類別</th></tr></thead>
+          <tbody>
+            <tr><td class="ref-mono">0</td><td>頭</td><td>亠</td><td>複筆（優先）</td></tr>
+            <tr><td class="ref-mono">1</td><td>橫</td><td>一、乚</td><td>單筆</td></tr>
+            <tr><td class="ref-mono">2</td><td>垂</td><td>｜、丿</td><td>單筆</td></tr>
+            <tr><td class="ref-mono">3</td><td>點</td><td>丶</td><td>單筆</td></tr>
+            <tr><td class="ref-mono">4</td><td>叉</td><td>十、艹</td><td>複筆（優先）</td></tr>
+            <tr><td class="ref-mono">5</td><td>插</td><td>扌、丰</td><td>複筆（優先）</td></tr>
+            <tr><td class="ref-mono">6</td><td>方</td><td>口、囗</td><td>複筆（優先）</td></tr>
+            <tr><td class="ref-mono">7</td><td>角</td><td>フ、厂、阝</td><td>複筆（優先）</td></tr>
+            <tr><td class="ref-mono">8</td><td>八</td><td>八、人、竹</td><td>複筆（優先）</td></tr>
+            <tr><td class="ref-mono">9</td><td>小</td><td>小、⺌</td><td>複筆（優先）</td></tr>
+          </tbody>
+        </table>
+        <h3 class="ref-subhead">取碼位數與西洋字母表（課程實例確認碼）</h3>
+        <table class="ref-table">
+          <thead><tr><th>著者類型</th><th>取碼分配（取足 4 碼）</th></tr></thead>
+          <tbody>
+            <tr><td>單姓雙名</td><td class="ref-mono">姓(2) + 名1(1) + 名2(1)</td></tr>
+            <tr><td>單姓單名</td><td class="ref-mono">姓(2) + 名(2)</td></tr>
+            <tr><td>複姓單名／雙名</td><td class="ref-mono">姓1(1)+姓2(1)+名(2) ／ 前四字各1</td></tr>
+            <tr><td>中文團體（2／3／4字）</td><td class="ref-mono">2+2 ／ 2+1+1 ／ 1+1+1+1</td></tr>
+            <tr><td>西洋羅馬字母實例</td><td class="ref-mono">A,H,O=0 · B,P=1 · E=4 · M=8</td></tr>
+          </tbody>
+        </table>
+      `,
+      dist: `
+        <h3 class="ref-subhead">同類書區分號規範</h3>
+        <table class="ref-table">
+          <thead><tr><th>名稱</th><th>符號</th><th>用途與起編方式</th></tr></thead>
+          <tbody>
+            <tr><td><strong>著者區分號</strong></td><td class="ref-mono">:2, :3…</td><td>區分同類號中<strong>不同著者</strong>卻有相同著者號；依自然數序 2,3…10,11 排列。</td></tr>
+            <tr><td><strong>作品號</strong></td><td class="ref-mono">-2, -3…</td><td>區分同類號中<strong>同一著者</strong>的不同作品；從 -2 起編。</td></tr>
+            <tr><td><strong>複合標記</strong></td><td class="ref-mono">8654:2-4</td><td>第 2 位同號著者之第 4 部同類作品。</td></tr>
+          </tbody>
+        </table>
+        <h3 class="ref-subhead">傳記作品取碼規則</h3>
+        <div class="ref-note">
+          <strong>集中傳主原則：</strong>傳記若依傳記作者取號，同一傳主文獻會分散各處。<br>
+          <strong>正確做法：</strong><br>
+          1. 主著者號改按「<strong>被傳者（傳主）</strong>」取碼。<br>
+          2. 傳記作者（研究者）號碼記於<strong>下一行</strong>，構成輔助區分號。
+        </div>
+      `,
+      ccl: `
+        <h3 class="ref-subhead">索書號六大組成層次</h3>
+        <table class="ref-table">
+          <thead><tr><th>順序</th><th>欄位</th><th>範例</th></tr></thead>
+          <tbody>
+            <tr><td class="ref-mono">1</td><td>特藏號</td><td class="ref-mono">R（參考書）、M、P</td></tr>
+            <tr><td class="ref-mono">2</td><td>分類號</td><td class="ref-mono">569.833、628.08</td></tr>
+            <tr><td class="ref-mono">3</td><td>作者號＋區分號</td><td class="ref-mono">8654:2-4</td></tr>
+            <tr><td class="ref-mono">4</td><td>年代號（版次）</td><td class="ref-mono">2006</td></tr>
+            <tr><td class="ref-mono">5</td><td>冊次號／分部</td><td class="ref-mono">v.8 / pt.1</td></tr>
+            <tr><td class="ref-mono">6</td><td>部次號（複本）</td><td class="ref-mono">c.2</td></tr>
+          </tbody>
+        </table>
+        <h3 class="ref-subhead">中圖法十大類口訣</h3>
+        <table class="ref-table">
+          <tbody>
+            <tr><td class="ref-mono">000</td><td>總類（林林總總）</td><td class="ref-mono">500</td><td>社會（我交朋友）</td></tr>
+            <tr><td class="ref-mono">100</td><td>哲學（一思一想）</td><td class="ref-mono">600</td><td>中國史地（六朝古都）</td></tr>
+            <tr><td class="ref-mono">200</td><td>宗教（神佛信仰）</td><td class="ref-mono">700</td><td>世界史地（七大奇景）</td></tr>
+            <tr><td class="ref-mono">300</td><td>科學（數學自然）</td><td class="ref-mono">800</td><td>文學（才高八斗）</td></tr>
+            <tr><td class="ref-mono">400</td><td>應用（發明創造）</td><td class="ref-mono">900</td><td>藝術（音樂藝術）</td></tr>
+          </tbody>
+        </table>
+      `
+    };
+
+    const appState = {
+      activeModule: 'm1',
+      activeCaseIndex: { m1: 0, m2: 0, m3: 0, m4: 0 },
+      answers: {},
+      solved: {},
+      refOpen: true,
+      activeRefTab: 'wubi'
+    };
+
+    function getTotalCases() {
+      return Object.keys(MODULES).reduce((sum, key) => sum + MODULES[key].cases.length, 0);
+    }
+
+    function getCurrentCase() {
+      const mod = MODULES[appState.activeModule];
+      const idx = appState.activeCaseIndex[appState.activeModule] || 0;
+      return mod.cases[idx] || mod.cases[0];
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Safe fallback if shim rejects
+        }
+      }
+    }
+
+    function switchModule(modId) {
+      if (!MODULES[modId]) return;
+      appState.activeModule = modId;
+      appState.activeRefTab = MODULES[modId].defaultRefTab;
+      renderAll();
+      persistState();
+    }
+
+    function selectCase(index) {
+      appState.activeCaseIndex[appState.activeModule] = index;
+      renderAll();
+      persistState();
+    }
+
+    function nextCase() {
+      const mod = MODULES[appState.activeModule];
+      const curr = appState.activeCaseIndex[appState.activeModule] || 0;
+      if (curr + 1 < mod.cases.length) {
+        selectCase(curr + 1);
+      } else {
+        const keys = ['m1', 'm2', 'm3', 'm4'];
+        const nextModIdx = (keys.indexOf(appState.activeModule) + 1) % keys.length;
+        switchModule(keys[nextModIdx]);
+      }
+    }
+
+    function switchRefTab(tabKey) {
+      if (!REF_PANELS[tabKey]) return;
+      appState.activeRefTab = tabKey;
+      renderRefPanel();
+      persistState();
+    }
+
+    function toggleRefPanel() {
+      appState.refOpen = !appState.refOpen;
+      renderWorkspaceGridState();
+      persistState();
+    }
+
+    function renderWorkspaceGridState() {
+      const grid = document.getElementById('workspace-grid');
+      const btn = document.getElementById('toggle-ref-btn');
+      if (grid) {
+        grid.classList.toggle('ref-collapsed', !appState.refOpen);
+      }
+      if (btn) {
+        btn.textContent = appState.refOpen ? `收合對照表輔助面板` : `展開對照表輔助面板`;
+      }
+    }
+
+    function handleSegmentInput(segIdx, value) {
+      const c = getCurrentCase();
+      if (!appState.answers[c.id]) {
+        appState.answers[c.id] = c.segments.map(() => '');
+      }
+      const cleaned = value.trim();
+      appState.answers[c.id][segIdx] = cleaned;
+
+      // Instant live per-cell diagnostic when filled
+      const seg = c.segments[segIdx];
+      const inputEl = document.getElementById(`seg-field-${segIdx}`);
+      const msgEl = document.getElementById(`seg-msg-${segIdx}`);
+      if (inputEl && msgEl) {
+        if (!cleaned) {
+          inputEl.classList.remove('state-ok', 'state-err');
+          msgEl.className = 'seg-cell-msg';
+          msgEl.textContent = ``;
+        } else if (cleaned === seg.expected) {
+          inputEl.classList.remove('state-err');
+          inputEl.classList.add('state-ok');
+          msgEl.className = 'seg-cell-msg ok';
+          msgEl.textContent = `符合（${seg.expected}）`;
+        } else if (seg.type === 'select' || cleaned.length >= seg.expected.length) {
+          inputEl.classList.remove('state-ok');
+          inputEl.classList.add('state-err');
+          msgEl.className = 'seg-cell-msg err';
+          msgEl.textContent = `待修正`;
+        } else {
+          inputEl.classList.remove('state-ok', 'state-err');
+          msgEl.className = 'seg-cell-msg';
+          msgEl.textContent = `輸入中…`;
+        }
+      }
+
+      // Auto-advance for single-char numeric inputs
+      if (seg.maxLen === 1 && cleaned.length === 1) {
+        const nextEl = document.getElementById(`seg-field-${segIdx + 1}`);
+        if (nextEl) nextEl.focus();
+      }
+
+      updateSpinePreview();
+      persistState();
+    }
+
+    function handleSegmentKeydown(event, segIdx) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        checkCurrentCase();
+      } else if (event.key === 'Backspace' && !event.target.value && segIdx > 0) {
+        const prevEl = document.getElementById(`seg-field-${segIdx - 1}`);
+        if (prevEl) prevEl.focus();
+      }
+    }
+
+    function updateSpinePreview() {
+      const c = getCurrentCase();
+      const wrap = document.getElementById('spine-preview-wrap');
+      const labelEl = document.getElementById('spine-label');
+      const inlineEl = document.getElementById('spine-inline');
+      if (!wrap || !labelEl || !inlineEl) return;
+
+      if (!c.showSpine) {
+        wrap.hidden = true;
+        return;
+      }
+      wrap.hidden = false;
+      const vals = appState.answers[c.id] || c.segments.map(() => '');
+      let lines = [];
+      let inlineText = '';
+
+      if (c.id === 'm3-1' || c.id === 'm3-2') {
+        const cls = vals[0] || '___';
+        const auth = vals[1] || '____';
+        const dist = vals[2] || '';
+        lines = [cls, auth + dist];
+        inlineText = `${cls} ${auth}${dist}`;
+      } else if (c.id === 'm3-3') {
+        const cls = vals[0] || '___';
+        const subj = vals[1] || '____';
+        const aux = vals[2] || '____';
+        lines = [cls, subj, aux];
+        inlineText = `${cls} / ${subj} / ${aux}`;
+      } else if (c.id === 'm4-1') {
+        const sp = vals[0] || '_';
+        const cls = vals[1] || '___';
+        const auth = vals[2] || '____';
+        const yr = vals[3] || '____';
+        const vol = vals[4] || 'v._';
+        const cop = vals[5] || 'c._';
+        lines = [sp, cls, auth, yr, vol, cop];
+        inlineText = `${sp} ${cls} ${auth} ${yr} ${vol} ${cop}`;
+      } else if (c.id === 'm4-2') {
+        const cls = vals[0] || '___';
+        const auth = vals[1] || '____';
+        const wk = vals[2] || '';
+        lines = [cls, auth + wk];
+        inlineText = `${cls} ${auth}${wk}`;
+      } else if (c.id === 'm4-3') {
+        const cls = vals[1] || '___';
+        const auth = vals[2] || '____';
+        const vol = vals[3] || 'v._ pt._';
+        lines = [cls, auth, ...vol.split(/\s+/).filter(Boolean)];
+        inlineText = `${cls} ${auth} ${vol}`;
+      }
+
+      labelEl.innerHTML = lines.map(l => `<div>${escapeHtml(l)}</div>`).join('');
+      inlineEl.textContent = inlineText;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function checkCurrentCase() {
+      const c = getCurrentCase();
+      const vals = appState.answers[c.id] || c.segments.map(() => '');
+      let allCorrect = true;
+      let anyEmpty = false;
+
+      const listItems = c.segments.map((seg, idx) => {
+        const userVal = (vals[idx] || '').trim();
+        if (!userVal) anyEmpty = true;
+        const ok = userVal === seg.expected;
+        if (!ok) allCorrect = false;
+
+        const inputEl = document.getElementById(`seg-field-${idx}`);
+        const msgEl = document.getElementById(`seg-msg-${idx}`);
+        if (inputEl && msgEl) {
+          inputEl.classList.remove('state-ok', 'state-err');
+          inputEl.classList.add(ok ? 'state-ok' : 'state-err');
+          msgEl.className = ok ? 'seg-cell-msg ok' : 'seg-cell-msg err';
+          msgEl.textContent = ok ? `正確` : (userVal ? `應為 ${seg.expected}` : `未填寫`);
+        }
+
+        const badge = ok ? `✓ 正確（${seg.expected}）` : `✗ 輸入「${userVal || '空白'}」→ 應為 ${seg.expected}`;
+        return `
+          <li class="diag-item">
+            <span class="diag-item-code ${ok ? 'ok' : 'err'}">${escapeHtml(seg.label)}｜${escapeHtml(seg.targetChar)}</span>
+            <div>
+              <strong>${escapeHtml(badge)}</strong>
+              <div>${escapeHtml(seg.reason)}</div>
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      const panel = document.getElementById('diag-panel');
+      const heading = document.getElementById('diag-heading');
+      const summary = document.getElementById('diag-summary');
+      const list = document.getElementById('diag-list');
+
+      if (panel && heading && summary && list) {
+        panel.classList.remove('is-ok', 'is-err');
+        if (allCorrect) {
+          panel.classList.add('is-ok');
+          heading.textContent = `全部正確！已完成本題取碼判讀`;
+          summary.textContent = `標準編碼：${c.segments.map(s => s.expected).join(' ')}`;
+          appState.solved[c.id] = true;
+        } else {
+          panel.classList.add('is-err');
+          heading.textContent = anyEmpty ? `尚有未填寫的分格，請對照逐碼診斷` : `部分碼位不符，請檢視下方逐碼拆解說明`;
+          summary.textContent = `請依據每碼的取碼規則修正後再次檢核。`;
+        }
+        list.innerHTML = listItems;
+      }
+
+      renderProgressAndNav();
+      persistState();
+    }
+
+    function revealAnswer() {
+      const c = getCurrentCase();
+      appState.answers[c.id] = c.segments.map(s => s.expected);
+      renderWorkbench();
+      checkCurrentCase();
+    }
+
+    function toggleHint() {
+      const box = document.getElementById('hint-box');
+      const c = getCurrentCase();
+      if (!box) return;
+      if (box.hidden) {
+        box.textContent = `提示：${c.hint}`;
+        box.hidden = false;
+      } else {
+        box.hidden = true;
+      }
+    }
+
+    function handleResetProgress(btn) {
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `再點一次確認重置`;
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = `重置練習紀錄`;
+      appState.answers = {};
+      appState.solved = {};
+      appState.activeCaseIndex = { m1: 0, m2: 0, m3: 0, m4: 0 };
+      renderAll();
+      persistState();
+    }
+
+    function renderProgressAndNav() {
+      const total = getTotalCases();
+      const solvedTotal = Object.keys(appState.solved).filter(k => appState.solved[k]).length;
+      const badge = document.getElementById('progress-badge');
+      if (badge) {
+        badge.textContent = `已完成 ${solvedTotal} / ${total} 題`;
+      }
+
+      ['m1', 'm2', 'm3', 'm4'].forEach(modKey => {
+        const mod = MODULES[modKey];
+        const tab = document.getElementById(`tab-${modKey}`);
+        const countEl = document.getElementById(`count-${modKey}`);
+        const modSolved = mod.cases.filter(c => appState.solved[c.id]).length;
+        if (tab) {
+          tab.classList.toggle('is-active', appState.activeModule === modKey);
+        }
+        if (countEl) {
+          countEl.textContent = `${modSolved} / ${mod.cases.length} 完成`;
+        }
+      });
+    }
+
+    function renderCaseStrip() {
+      const mod = MODULES[appState.activeModule];
+      const currIdx = appState.activeCaseIndex[appState.activeModule] || 0;
+      const strip = document.getElementById('case-strip');
+      if (!strip) return;
+
+      strip.innerHTML = mod.cases.map((c, idx) => {
+        const isCurr = idx === currIdx;
+        const isSolved = Boolean(appState.solved[c.id]);
+        return `
+          <button type="button" class="case-chip ${isCurr ? 'is-current' : ''} ${isSolved ? 'is-solved' : ''}" onclick="selectCase(${idx})">
+            <span class="case-dot" aria-hidden="true"></span>
+            <span>題 ${idx + 1}：${escapeHtml(c.title)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderWorkbench() {
+      const mod = MODULES[appState.activeModule];
+      const c = getCurrentCase();
+
+      const ruleTitle = document.getElementById('module-rule-title');
+      const ruleDesc = document.getElementById('module-rule-desc');
+      if (ruleTitle) ruleTitle.textContent = mod.ruleTitle;
+      if (ruleDesc) ruleDesc.textContent = mod.ruleDesc;
+
+      const catEl = document.getElementById('case-category');
+      const titleEl = document.getElementById('case-title');
+      const descEl = document.getElementById('case-desc');
+      if (catEl) catEl.textContent = c.category;
+      if (titleEl) titleEl.textContent = c.title;
+      if (descEl) descEl.textContent = c.desc;
+
+      const bibCard = document.getElementById('bib-card');
+      const bibHeader = document.getElementById('bib-card-header');
+      const bibDl = document.getElementById('bib-dl');
+      if (bibCard && bibHeader && bibDl) {
+        if (c.bib) {
+          bibCard.hidden = false;
+          bibHeader.textContent = c.bib.header;
+          bibDl.innerHTML = c.bib.rows.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('');
+        } else {
+          bibCard.hidden = true;
+        }
+      }
+
+      const hintBox = document.getElementById('hint-box');
+      if (hintBox) {
+        hintBox.hidden = true;
+        hintBox.textContent = ``;
+      }
+
+      const savedVals = appState.answers[c.id] || c.segments.map(() => '');
+      const segWrap = document.getElementById('segments-wrap');
+      if (segWrap) {
+        segWrap.innerHTML = c.segments.map((seg, idx) => {
+          const val = savedVals[idx] || '';
+          const fieldId = `seg-field-${idx}`;
+          let controlHtml = '';
+          if (seg.type === 'select') {
+            const opts = seg.options.map(o => `<option value="${escapeHtml(o.value)}" ${val === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
+            controlHtml = `<select id="${fieldId}" class="seg-select" onchange="handleSegmentInput(${idx}, this.value)">${opts}</select>`;
+          } else {
+            controlHtml = `<input id="${fieldId}" type="text" class="seg-input ${seg.isWide ? 'is-wide' : ''}" maxlength="${seg.maxLen || 4}" value="${escapeHtml(val)}" autocomplete="off" oninput="handleSegmentInput(${idx}, this.value)" onkeydown="handleSegmentKeydown(event, ${idx})">`;
+          }
+          return `
+            <div class="seg-field">
+              <label class="seg-label" for="${fieldId}">
+                <span>${escapeHtml(seg.label)}</span>
+                <span class="seg-target-char">${escapeHtml(seg.targetChar)}</span>
+              </label>
+              <span class="seg-hint">${escapeHtml(seg.hint)}</span>
+              ${controlHtml}
+              <span class="seg-cell-msg" id="seg-msg-${idx}"></span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const panel = document.getElementById('diag-panel');
+      const heading = document.getElementById('diag-heading');
+      const summary = document.getElementById('diag-summary');
+      const list = document.getElementById('diag-list');
+      if (panel && heading && summary && list) {
+        panel.classList.remove('is-ok', 'is-err');
+        heading.textContent = `請於上方分格輸入代碼，系統將即時進行逐碼診斷`;
+        summary.textContent = `輸入後可直接點擊「即時檢核與逐碼診斷」，或按 Enter 鍵快速送出。`;
+        list.innerHTML = '';
+      }
+
+      updateSpinePreview();
+
+      if (savedVals.some(v => v && v.trim() !== '')) {
+        checkCurrentCase();
+      }
+    }
+
+    function renderRefPanel() {
+      ['wubi', 'four', 'dist', 'ccl'].forEach(key => {
+        const tab = document.getElementById(`reftab-${key}`);
+        if (tab) tab.classList.toggle('is-active', appState.activeRefTab === key);
+      });
+      const container = document.getElementById('ref-content');
+      if (container) {
+        container.innerHTML = REF_PANELS[appState.activeRefTab] || '';
+      }
+    }
+
+    function renderAll() {
+      renderWorkspaceGridState();
+      renderProgressAndNav();
+      renderCaseStrip();
+      renderWorkbench();
+      renderRefPanel();
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.activeModule && MODULES[saved.activeModule]) appState.activeModule = saved.activeModule;
+            if (saved.activeCaseIndex) appState.activeCaseIndex = Object.assign(appState.activeCaseIndex, saved.activeCaseIndex);
+            if (saved.answers) appState.answers = saved.answers;
+            if (saved.solved) appState.solved = saved.solved;
+            if (typeof saved.refOpen === 'boolean') appState.refOpen = saved.refOpen;
+            if (saved.activeRefTab && REF_PANELS[saved.activeRefTab]) appState.activeRefTab = saved.activeRefTab;
+          }
+        } catch (err) {
+          // Proceed with default initial state
+        }
+      }
+
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
